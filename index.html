@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경기 남부 초등학교 지도</title>
+<meta name="claude:search" content="수원시, 화성시, 오산시, 경기도 광주시의 초등학교를 지도 위에 원으로 표시하고 학생수, 학급수, 교원수를 보여주는 탐색 페이지. 시별 필터와 학교명 검색, 학급당·교원 1인당 학생수 색 구분, 시별 합계 표와 전체 학교 목록 표가 있다. 학교알리미 공시 데이터를 쓴 지역 교육 통계 지도이자 학교 찾기 도구다.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+/* VOICE work: a regional statistics map a school official or parent reads closely
+   IDEA a survey map sheet: land, district lines, symbols sized by value, legend in the margin
+   PICTURE the vector map of the four cities with every school as a circle sized by students
+   COLOUR land #fbfbf2 on sea-blue surround, ink #13242e, contour brown for lines, four city hues, magenta for selection
+   TYPE Overpass 800 for title and figures, Overpass for text
+   LAYOUT title and four city figures across the top; map left, legend panel right; tables below. Phone: stack */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#11303c);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4f5f66,#9fb3ba);--line:light-dark(#d9d6c4,#25414d);--panel:light-dark(#ffffff,#132a34);--brown:light-dark(#a8551b,#d9965f);--sel:light-dark(#d6127e,#ff5fae)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+header.band{background:var(--sea);padding-bottom:20px}
+h1{font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.lede{margin:0;color:var(--ink);max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin-top:18px}
+.fig1{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit;border-top:5px solid var(--c)}
+.fig1[aria-pressed=false]{opacity:.45}
+.fig1 b{display:block;font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+.fig1 span{color:var(--mute);font-size:14px}
+.fig1:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,th:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}
+#map{height:min(76svh,760px);min-height:420px;border:1px solid var(--line);border-radius:8px;background:var(--sea)}
+.side{display:flex;flex-direction:column;gap:12px;max-height:min(76svh,760px);min-height:420px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:10px;align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.sizes{display:flex;align-items:flex-end;gap:12px;font-size:13px;color:var(--mute);margin-top:8px}
+.sizes i{display:block;border:1.5px solid var(--mute);border-radius:50%;margin:0 auto 2px}
+.list{flex:1;overflow:auto;padding:0}
+.list h2{font-size:14px;font-weight:600;color:var(--mute);margin:0;padding:10px 14px 6px;position:sticky;top:0;background:var(--panel)}
+.list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:8px 14px;cursor:pointer;min-height:44px}
+.list button:hover{background:color-mix(in srgb,var(--sea) 45%,transparent)}
+.list .n{font-weight:600}
+.list .v{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.list small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.empty{padding:14px;color:var(--mute)}
+h2.sec{font-weight:800;font-size:clamp(22px,2.6vw,28px);line-height:1.1;margin:0 0 12px;letter-spacing:-.01em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--mute);font-size:14px;cursor:pointer;user-select:none;border-bottom:2px solid var(--ink)}
+th[aria-sort=ascending]::after{content:" ▲"}
+th[aria-sort=descending]::after{content:" ▼"}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td:first-child{white-space:normal;font-weight:600}
+tfoot td{font-weight:800;border-top:2px solid var(--ink)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:color-mix(in srgb,var(--sea) 40%,transparent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.note{font-size:14px;color:var(--mute);max-width:90ch}
+.note p{margin:6px 0}
+.note a{color:var(--brown)}
+.leaflet-container{font:inherit;background:var(--sea)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+.leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.45;min-width:220px}
+.pop h3{margin:0 0 2px;font-size:17px;font-weight:800}
+.pop .m{color:var(--mute);font-size:13px;margin-bottom:8px}
+.pop dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:0}
+.pop dt{color:var(--mute)}
+.pop dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.pop a{color:var(--brown)}
+.pop .warn{margin-top:6px;font-size:12.5px;color:var(--brown)}
+.leaflet-tooltip.dl{background:none;border:0;box-shadow:none;color:var(--mute);font-size:12px;font-weight:600;padding:0}
+.leaflet-tooltip.dl::before{display:none}
+.leaflet-tooltip.cl{background:none;border:0;box-shadow:none;color:var(--ink);font-size:15px;font-weight:800;padding:0;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.leaflet-tooltip.cl::before{display:none}
+.leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
+#status{color:var(--mute)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{max-height:none;min-height:0}.list{max-height:360px}#map{height:62svh;min-height:360px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}th{font-size:12.5px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>수원·화성·오산·광주 초등학교 지도</h1>
+<p class="lede" id="lede">학교알리미 공시 데이터를 불러오는 중이에요… <span id="status"></span></p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<section class="band"><div class="wrap main">
+<div id="map" role="region" aria-label="초등학교 지도"></div>
+<aside class="side">
+<div class="box">
+<label for="q">학교명·동네 검색</label>
+<input id="q" type="search" placeholder="예: 동탄, 매탄, 오포" autocomplete="off">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+<div><label for="colorBy">색 구분</label>
+<select id="colorBy"><option value="city">시</option><option value="perClass">학급당 학생수</option><option value="perTeacher">교원 1인당 학생수</option></select></div>
+<div><label for="sortBy">목록 정렬</label>
+<select id="sortBy"><option value="students">학생수</option><option value="classes">학급수</option><option value="teachersTotal">교원수</option><option value="perClass">학급당 학생수</option><option value="name">이름</option></select></div>
+</div>
+<div class="legend" id="legend"></div>
+<div class="sizes" id="sizes"></div>
+</div>
+<div class="box list" id="list"></div>
+</aside>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+<div>
+<h2 class="sec" id="cityTitle">시별 합계</h2>
+<div class="scroll"><table id="cityTable"></table></div>
+</div>
+<div>
+<h2 class="sec" id="allTitle">학교별 현황</h2>
+<div class="scroll"><table id="allTable"></table></div>
+</div>
+<div class="note">
+<p><b>출처</b>: 학교알리미 공시정보 Open API(<a href="https://www.schoolinfo.go.kr">schoolinfo.go.kr</a>) — 학교기본정보(위치), 학년별·학급별 학생수, 직위별 교원 현황. <span id="yearNote"></span></p>
+<p><b>교원수</b>는 직위별 교원 현황의 전체 인원(교장·교감·보건·영양·기간제 교사 포함)이에요. <b>교원 1인당 학생수</b>는 학교알리미가 공시한 값으로, 수업 담당 교원 기준이라 전체 교원수로 나눈 값보다 커요.</p>
+<p>학생수에는 특수학급 학생이 포함돼요. 분교장은 본교 통계에 합산되어 공시돼요. 경계선: vuski/admdongkor 기반 korea-drilldown-svg-map(MIT).</p>
+</div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const CITIES=['수원시','화성시','오산시','광주시'];
+const CC={light:{'수원시':'#1f5fbf','화성시':'#d6127e','오산시':'#d97706','광주시':'#0f8a6c'},dark:{'수원시':'#6fa3ff','화성시':'#ff5fae','오산시':'#ffb547','광주시':'#3fd1a8'}};
+const RAMP={light:['#fde9c9','#f6b26b','#e07b39','#b4441c','#6e2410'],dark:['#5b3a1e','#9a5a24','#d9843a','#f4b06a','#ffe2b8']};
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('ko-KR');
+const f1=n=>n==null||!isFinite(n)?'–':n.toFixed(1);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const PAL={light:{land:'#fbfbf2',line:'#d2ceb8',brown:'#a8551b',out:'#e3e8e2',stroke:'#ffffff'},dark:{land:'#132a34',line:'#2c4b58',brown:'#d9965f',out:'#0a1820',stroke:'#0d1c24'}};
+const pal=()=>PAL[dark()?'dark':'light'];
+let S=[],year='',map,layers={},geoLayer,sortKey='students',sortDir=-1;
+const st={on:new Set(CITIES),q:'',colorBy:'city',sortBy:'students'};
+try{const s=JSON.parse(localStorage.getItem('schoolmap')||'{}');if(s.on)st.on=new Set(s.on.filter(c=>CITIES.includes(c)));if(s.colorBy)st.colorBy=s.colorBy;if(s.sortBy)st.sortBy=s.sortBy}catch(e){}
+const save=()=>{try{localStorage.setItem('schoolmap',JSON.stringify({on:[...st.on],colorBy:st.colorBy,sortBy:st.sortBy}))}catch(e){}};
+
+async function load(url){
+  const r=await fetch(url);const rd=r.body.getReader();const parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;tot[url]=n;$('status').textContent=Math.round(Object.values(tot).reduce((a,b)=>a+b,0)/1024)+' KB 받음'}
+  const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(b));
+}
+const tot={};
+
+let zk=1;
+const radius=s=>s==null?3:Math.max(2.5,Math.sqrt(s)/2.6*zk);
+const setZk=()=>{const z=map.getZoom();zk=z>=13?1:z>=12?.8:z>=11?.6:.45};
+const breaks={perClass:[16,19,22,25],perTeacher:[10,12,14,16]};
+function colorOf(s){
+  const th=dark()?'dark':'light';
+  if(st.colorBy==='city')return CC[th][s.city];
+  const v=s[st.colorBy];if(v==null)return dark()?'#6b7c83':'#9aa5a9';
+  const b=breaks[st.colorBy];let i=0;while(i<b.length&&v>=b[i])i++;return RAMP[th][i];
+}
+const match=s=>{if(!st.on.has(s.city))return false;if(!st.q)return true;const q=st.q.replace(/\s/g,'');return (s.name+s.city+s.gu+(s.addr||'')).replace(/\s/g,'').includes(q)};
+
+function popup(s){
+  const warn=s.note?`<div class="warn">${esc(s.note)}</div>`:s.statYear?`<div class="warn">${esc(s.statYear)}년 공시 기준 (올해 자료 미공시)</div>`:'';
+  return `<div class="pop"><h3>${esc(s.name)}</h3><div class="m">${esc(s.city)} ${esc(s.gu)} · ${esc(s.fond)}<br>${esc(s.addr)}</div>
+  <dl><dt>학생수</dt><dd>${fmt(s.students)}명</dd><dt>학급수</dt><dd>${fmt(s.classes)}학급</dd><dt>교원수</dt><dd>${fmt(s.teachersTotal)}명</dd>
+  <dt>학급당 학생수</dt><dd>${f1(s.perClass)}명</dd><dt>교원 1인당 학생수</dt><dd>${f1(s.perTeacher)}명</dd></dl>${warn}
+  <div class="m" style="margin:8px 0 0">${s.tel?'☎ '+esc(s.tel):''}${s.url&&/^https?:\/\//.test(s.url)?` · <a href="${esc(s.url)}" target="_blank" rel="noopener">홈페이지</a>`:''}</div></div>`;
+}
+
+function drawGeo(){
+  if(geoLayer)map.removeLayer(geoLayer);
+  const {land,line,brown,out}=pal();
+  geoLayer=L.geoJSON(GEO,{interactive:false,style:f=>f.properties.k==='n'?{color:line,weight:1,fillColor:out,fillOpacity:1}:f.properties.k==='t'?{color:brown,weight:2.2,fill:false}:{color:line,weight:.8,fillColor:land,fillOpacity:1},
+    onEachFeature:(f,l)=>{if(f.properties.k==='d')l.bindTooltip(f.properties.name,{permanent:true,direction:'center',className:'dl'})}}).addTo(map);
+  geoLayer.eachLayer(l=>{if(l.feature.properties.k==='t')l.bringToFront()});
+  toggleDongLabels();
+}
+let GEO;
+function toggleDongLabels(){const show=map._loaded&&map.getZoom()>=12.5;geoLayer&&geoLayer.eachLayer(l=>{const t=l.getTooltip&&l.getTooltip();if(t){show?l.openTooltip():l.closeTooltip()}})}
+
+function drawMarkers(){
+  for(const s of S){
+    const m=layers[s.code];const vis=match(s);
+    m.setStyle({fillColor:colorOf(s),color:pal().stroke,weight:1,fillOpacity:vis?.82:0,opacity:vis?1:0});
+    m.setRadius(radius(s.students));
+    if(vis&&!map.hasLayer(m))m.addTo(map);if(!vis&&map.hasLayer(m))map.removeLayer(m);
+  }
+}
+
+function legend(){
+  const th=dark()?'dark':'light';let h='';
+  if(st.colorBy==='city')h=CITIES.map(c=>`<span><i class="sw" style="background:${CC[th][c]}"></i>${c}</span>`).join('');
+  else{const b=breaks[st.colorBy];const lab=['~'+b[0],...b.slice(0,-1).map((x,i)=>x+'–'+b[i+1]),b.at(-1)+'~'];h=RAMP[th].map((c,i)=>`<span><i class="sw" style="background:${c}"></i>${lab[i]}</span>`).join('')+`<span style="color:var(--mute)">명</span>`}
+  $('legend').innerHTML=h;
+  $('sizes').innerHTML='원 크기 = 학생수'+[200,800,1600].map(n=>{const d=radius(n)*2;return `<span><i style="width:${d}px;height:${d}px"></i>${fmt(n)}</span>`}).join('');
+}
+
+function figs(){
+  const th=dark()?'dark':'light';
+  $('figs').innerHTML=CITIES.map(c=>{const a=S.filter(s=>s.city===c);const n=a.reduce((x,s)=>x+(s.students||0),0);
+    return `<button class="fig1" style="--c:${CC[th][c]}" aria-pressed="${st.on.has(c)}" data-c="${c}"><span>${c} · ${a.length}개교</span><b>${fmt(n)}명</b><span>학생수</span></button>`}).join('');
+}
+
+function list(){
+  const k=st.sortBy;const a=S.filter(match).sort((x,y)=>k==='name'?x.name.localeCompare(y.name,'ko'):(y[k]??-1)-(x[k]??-1));
+  const unit={students:'명',classes:'학급',teachersTotal:'명',perClass:'명',name:''}[k];
+  const val=s=>k==='name'?fmt(s.students)+'명':(k==='perClass'?f1(s[k]):fmt(s[k]))+unit;
+  $('list').innerHTML=`<h2>${a.length}개교 표시 중</h2>`+(a.length?a.map(s=>`<button data-code="${esc(s.code)}"><span class="n">${esc(s.name)}</span><span class="v">${val(s)}</span><small>${esc(s.city)} ${esc(s.gu)} · ${fmt(s.classes)}학급 · 교원 ${fmt(s.teachersTotal)}명</small></button>`).join(''):`<div class="empty">조건에 맞는 학교가 없어요. 검색어를 바꾸거나 위의 시 버튼을 켜 보세요.</div>`);
+}
+
+function cityTable(){
+  const row=(name,a)=>{const sum=k=>a.reduce((x,s)=>x+(s[k]||0),0);const st_=sum('students'),cl=sum('classes'),tb=a.filter(s=>s.teachersBase).reduce((x,s)=>x+s.teachersBase,0);
+    return `<tr><td>${name}</td><td>${a.length}</td><td>${fmt(st_)}</td><td>${fmt(cl)}</td><td>${fmt(sum('teachersTotal'))}</td><td>${f1(st_/cl)}</td><td>${f1(st_/tb)}</td><td>${fmt(st_/a.filter(s=>s.students).length)}</td></tr>`};
+  $('cityTable').innerHTML=`<thead><tr><th>시</th><th>학교</th><th>학생수</th><th>학급수</th><th>교원수</th><th>학급당</th><th>교원 1인당</th><th>학교당 평균</th></tr></thead><tbody>${CITIES.map(c=>row(c,S.filter(s=>s.city===c))).join('')}</tbody><tfoot>${row('합계',S)}</tfoot>`;
+  const big=CITIES.map(c=>{const a=S.filter(s=>s.city===c&&s.students);return [c,a.reduce((x,s)=>x+s.students,0)/a.reduce((x,s)=>x+s.classes,0)]}).sort((a,b)=>b[1]-a[1]);
+  $('cityTitle').textContent=`시별 합계 — 학급당 학생수는 ${big[0][0]}가 ${f1(big[0][1])}명으로 가장 많아요`;
+}
+
+const COLS=[['name','학교'],['city','시·구'],['students','학생수'],['classes','학급수'],['teachersTotal','교원수'],['perClass','학급당'],['perTeacher','교원 1인당']];
+function allTable(){
+  const a=S.filter(match).sort((x,y)=>{const k=sortKey;if(k==='name'||k==='city')return sortDir*String(x[k]+x.gu+x.name).localeCompare(String(y[k]+y.gu+y.name),'ko');return sortDir*((x[k]??-1)-(y[k]??-1))});
+  $('allTable').innerHTML=`<thead><tr>${COLS.map(([k,l])=>`<th tabindex="0" data-k="${k}" aria-sort="${k===sortKey?(sortDir>0?'ascending':'descending'):'none'}">${l}</th>`).join('')}</tr></thead><tbody>${a.map(s=>`<tr class="click" data-code="${esc(s.code)}"><td>${esc(s.name)}</td><td>${esc(s.city.replace('시',''))} ${esc(s.gu)}</td><td>${fmt(s.students)}</td><td>${fmt(s.classes)}</td><td>${fmt(s.teachersTotal)}</td><td>${f1(s.perClass)}</td><td>${f1(s.perTeacher)}</td></tr>`).join('')}</tbody>`;
+  $('allTitle').textContent=`학교별 현황 · ${a.length}개교`+(st.q?` ('${st.q}' 검색)`:'');
+}
+
+function render(){drawMarkers();legend();figs();list();allTable();save()}
+function focusSchool(code){const s=S.find(x=>x.code===code);if(!s)return;if(!st.on.has(s.city)){st.on.add(s.city);render()}map.flyTo([s.lat,s.lng],Math.max(map.getZoom(),14),{duration:.6});layers[code].openPopup();$('map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
+
+async function start(){
+  try{
+    const [d,g]=await Promise.all([load('schools.json'),load('geo.json')]);
+    S=d.schools;year=d.year;GEO=g;
+  }catch(e){$('lede').textContent='데이터를 불러오지 못했어요. 페이지를 새로 고쳐 주세요.';return}
+  const tS=S.reduce((x,s)=>x+(s.students||0),0),tC=S.reduce((x,s)=>x+(s.classes||0),0),tT=S.reduce((x,s)=>x+(s.teachersTotal||0),0);
+  $('lede').textContent=`${S.length}개 초등학교에 학생 ${fmt(tS)}명, ${fmt(tC)}학급, 교원 ${fmt(tT)}명 (학교알리미 ${year}년 공시). 원을 누르면 학교별 수치가, 위 카드를 누르면 시별로 켜고 끌 수 있어요.`;
+  const fb=S.filter(s=>s.statYear).length,nn=S.filter(s=>s.note).length;
+  $('yearNote').textContent=`기준 연도 ${year}년. ${fb}개교는 ${year}년 통계가 없어 이전 연도 공시값을, ${nn}개교(분교장·신설)는 통계 없이 위치만 표시했어요.`;
+  map=L.map('map',{preferCanvas:true,zoomSnap:.5,attributionControl:false,minZoom:9,maxZoom:17});
+  drawGeo();
+  for(const s of S){layers[s.code]=L.circleMarker([s.lat,s.lng],{radius:radius(s.students)}).bindPopup(()=>popup(s),{maxWidth:300}).bindTooltip(s.name,{direction:'top',offset:[0,-4]})}
+  const b=L.latLngBounds(S.map(s=>[s.lat,s.lng]));map.fitBounds(b,{padding:[16,16]});map.setMaxBounds(b.pad(.6));
+  map.on('zoomend',()=>{toggleDongLabels();setZk();drawMarkers();legend()});setZk();toggleDongLabels();
+  $('colorBy').value=st.colorBy;$('sortBy').value=st.sortBy;
+  render();cityTable();
+}
+
+$('figs').addEventListener('click',e=>{const b=e.target.closest('.fig1');if(!b)return;const c=b.dataset.c;st.on.has(c)?st.on.delete(c):st.on.add(c);render()});
+let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value.trim();render()},150)});
+$('colorBy').addEventListener('change',e=>{st.colorBy=e.target.value;render()});
+$('sortBy').addEventListener('change',e=>{st.sortBy=e.target.value;list();save()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(b)focusSchool(b.dataset.code)});
+$('allTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;sortDir=k===sortKey?-sortDir:(k==='name'||k==='city'?1:-1);sortKey=k;allTable();return}const tr=e.target.closest('tr[data-code]');if(tr)focusSchool(tr.dataset.code)});
+$('allTable').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('th')){e.preventDefault();e.target.click()}});
+const retheme=()=>{if(!map)return;drawGeo();render()};
+const themeObs=new MutationObserver(retheme);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+start();
+}
+</script>
+</body>
+</html>
