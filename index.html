@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>경기 남부 초등학교 지도</title>
-<meta name="claude:search" content="수원시, 화성시, 오산시, 경기도 광주시의 초등학교를 지도 위에 원으로 표시하고 학생수, 학급수, 교원수를 보여주는 탐색 페이지. 시별 필터와 학교명 검색, 학급당·교원 1인당 학생수 색 구분, 시별 합계 표와 전체 학교 목록 표가 있다. 학교알리미 공시 데이터를 쓴 지역 교육 통계 지도이자 학교 찾기 도구다.">
+<meta name="claude:search" content="수원시, 화성시, 오산시, 경기도 광주시의 초등학교를 지도 위에 원으로 표시하고 학생수, 학급수, 교원수를 보여주는 탐색 페이지. 시별 필터와 학교명 검색, 학급당·교원 1인당 학생수 색 구분, 시별 합계 표와 전체 학교 목록 표가 있다. OpenStreetMap 바탕 지도 위에 학교알리미 공시 데이터를 쓴 지역 교육 통계 지도이자 학교 찾기 도구다.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -80,6 +80,9 @@ tr.click:hover td{background:color-mix(in srgb,var(--sea) 40%,transparent)}
 .leaflet-tooltip.dl::before{display:none}
 .leaflet-tooltip.cl{background:none;border:0;box-shadow:none;color:var(--ink);font-size:15px;font-weight:800;padding:0;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
 .leaflet-tooltip.cl::before{display:none}
+#map.osm.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--mute);font-size:11px}
+.leaflet-control-attribution a{color:var(--brown)}
 .leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
 #status{color:var(--mute)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{max-height:none;min-height:0}.list{max-height:360px}#map{height:62svh;min-height:360px}}
@@ -124,7 +127,7 @@ tr.click:hover td{background:color-mix(in srgb,var(--sea) 40%,transparent)}
 <div class="note">
 <p><b>출처</b>: 학교알리미 공시정보 Open API(<a href="https://www.schoolinfo.go.kr">schoolinfo.go.kr</a>) — 학교기본정보(위치), 학년별·학급별 학생수, 직위별 교원 현황. <span id="yearNote"></span></p>
 <p><b>교원수</b>는 직위별 교원 현황의 전체 인원(교장·교감·보건·영양·기간제 교사 포함)이에요. <b>교원 1인당 학생수</b>는 학교알리미가 공시한 값으로, 수업 담당 교원 기준이라 전체 교원수로 나눈 값보다 커요.</p>
-<p>학생수에는 특수학급 학생이 포함돼요. 분교장은 본교 통계에 합산되어 공시돼요. 경계선: vuski/admdongkor 기반 korea-drilldown-svg-map(MIT).</p>
+<p>학생수에는 특수학급 학생이 포함돼요. 분교장은 본교 통계에 합산되어 공시돼요. 바탕 지도: © OpenStreetMap 기여자(외부 지도 이미지를 막는 환경에서는 경계선만 그린 지도로 표시). 경계선: vuski/admdongkor 기반 korea-drilldown-svg-map(MIT).</p>
 </div>
 </div></section>
 
@@ -177,13 +180,15 @@ function popup(s){
 function drawGeo(){
   if(geoLayer)map.removeLayer(geoLayer);
   const {land,line,brown,out}=pal();
-  geoLayer=L.geoJSON(GEO,{interactive:false,style:f=>f.properties.k==='n'?{color:line,weight:1,fillColor:out,fillOpacity:1}:f.properties.k==='t'?{color:brown,weight:2.2,fill:false}:{color:line,weight:.8,fillColor:land,fillOpacity:1},
+  const vec=f=>f.properties.k==='n'?{color:line,weight:1,fillColor:out,fillOpacity:1}:f.properties.k==='t'?{color:brown,weight:2.2,fill:false}:{color:line,weight:.8,fillColor:land,fillOpacity:1};
+  const over=f=>f.properties.k==='n'?{color:brown,weight:.6,opacity:.35,fillColor:'#13242e',fillOpacity:dark()?.35:.14}:f.properties.k==='t'?{color:brown,weight:2.6,fill:false}:{color:brown,weight:.8,opacity:.45,dashArray:'3 4',fill:false};
+  geoLayer=L.geoJSON(GEO,{interactive:false,style:tilesOk?over:vec,
     onEachFeature:(f,l)=>{if(f.properties.k==='d')l.bindTooltip(f.properties.name,{permanent:true,direction:'center',className:'dl'})}}).addTo(map);
   geoLayer.eachLayer(l=>{if(l.feature.properties.k==='t')l.bringToFront()});
   toggleDongLabels();
 }
-let GEO;
-function toggleDongLabels(){const show=map._loaded&&map.getZoom()>=12.5;geoLayer&&geoLayer.eachLayer(l=>{const t=l.getTooltip&&l.getTooltip();if(t){show?l.openTooltip():l.closeTooltip()}})}
+let GEO,tilesOk=false,tiles;
+function toggleDongLabels(){const show=!tilesOk&&map._loaded&&map.getZoom()>=12.5;geoLayer&&geoLayer.eachLayer(l=>{const t=l.getTooltip&&l.getTooltip();if(t){show?l.openTooltip():l.closeTooltip()}})}
 
 function drawMarkers(){
   for(const s of S){
@@ -242,12 +247,20 @@ async function start(){
   $('lede').textContent=`${S.length}개 초등학교에 학생 ${fmt(tS)}명, ${fmt(tC)}학급, 교원 ${fmt(tT)}명 (학교알리미 ${year}년 공시). 원을 누르면 학교별 수치가, 위 카드를 누르면 시별로 켜고 끌 수 있어요.`;
   const fb=S.filter(s=>s.statYear).length,nn=S.filter(s=>s.note).length;
   $('yearNote').textContent=`기준 연도 ${year}년. ${fb}개교는 ${year}년 통계가 없어 이전 연도 공시값을, ${nn}개교(분교장·신설)는 통계 없이 위치만 표시했어요.`;
-  map=L.map('map',{preferCanvas:true,zoomSnap:.5,attributionControl:false,minZoom:9,maxZoom:17});
+  map=L.map('map',{preferCanvas:true,zoomSnap:.5,minZoom:9,maxZoom:18});
+  map.attributionControl.setPrefix(false);
   drawGeo();
+  // OpenStreetMap tiles where the host allows remote images; the vector map stays as the fallback
+  let loaded=0,failed=0;
+  tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자'});
+  tiles.on('tileload',()=>{if(!loaded++){tilesOk=true;$('map').classList.add('osm');drawGeo();drawMarkers()}});
+  tiles.on('tileerror',()=>{if(!loaded&&++failed>=4){map.removeLayer(tiles)}});
+  tiles.addTo(map);
   for(const s of S){layers[s.code]=L.circleMarker([s.lat,s.lng],{radius:radius(s.students)}).bindPopup(()=>popup(s),{maxWidth:300}).bindTooltip(s.name,{direction:'top',offset:[0,-4]})}
   const b=L.latLngBounds(S.map(s=>[s.lat,s.lng]));map.fitBounds(b,{padding:[16,16]});map.setMaxBounds(b.pad(.6));
   map.on('zoomend',()=>{toggleDongLabels();setZk();drawMarkers();legend()});setZk();toggleDongLabels();
   $('colorBy').value=st.colorBy;$('sortBy').value=st.sortBy;
+  $('map').classList.toggle('dk',dark());
   render();cityTable();
 }
 
@@ -258,7 +271,7 @@ $('sortBy').addEventListener('change',e=>{st.sortBy=e.target.value;list();save()
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(b)focusSchool(b.dataset.code)});
 $('allTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;sortDir=k===sortKey?-sortDir:(k==='name'||k==='city'?1:-1);sortKey=k;allTable();return}const tr=e.target.closest('tr[data-code]');if(tr)focusSchool(tr.dataset.code)});
 $('allTable').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('th')){e.preventDefault();e.target.click()}});
-const retheme=()=>{if(!map)return;drawGeo();render()};
+const retheme=()=>{if(!map)return;$('map').classList.toggle('dk',dark());drawGeo();render()};
 const themeObs=new MutationObserver(retheme);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
 start();

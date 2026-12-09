@@ -38,4 +38,5 @@ python3 fetch_schools.py schools.json 2026
 ## 출처·라이선스
 
 - 학교 데이터: 학교알리미 공시정보 Open API
+- 바탕 지도: © OpenStreetMap 기여자 (타일을 불러올 수 없는 환경에서는 경계선만 그린 벡터 지도로 자동 전환)
 - 경계 데이터: [vuski/admdongkor](https://github.com/vuski/admdongkor) 기반 `korea-drilldown-svg-map` (MIT)
