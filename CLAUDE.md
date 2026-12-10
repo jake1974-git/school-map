@@ -1,0 +1,77 @@
+# CLAUDE.md
+
+이 저장소에서 일하는 Claude를 위한 안내입니다. 사용자와는 한국어로 대화합니다.
+
+## 프로젝트 개요
+
+수원시·화성시·오산시·경기도 광주시의 초등학교를 지도에 표시하고, 학교별 학생수·학급수·교원수를 보여주는 정적 웹페이지입니다. 빌드 도구나 서버 코드가 없습니다.
+
+- 배포: GitHub Pages (`main` 브랜치 루트) → https://jake1974-git.github.io/school-map/
+- 같은 페이지가 claude.ai 아티팩트로도 발행되어 있습니다. 그곳에서는 외부 이미지가 막혀 OSM 타일이 뜨지 않고 벡터 지도로 표시됩니다.
+
+## 파일
+
+| 파일 | 역할 |
+|---|---|
+| `index.html` | 페이지 전체(HTML/CSS/JS). Leaflet 1.9.4를 cdnjs에서 로드 |
+| `schools.json` | `{year, schools:[...]}` 학교 데이터 |
+| `geo.json` | 경계 GeoJSON. `properties.k`: `t`=대상 시군구, `n`=주변 경기도 시군구, `d`=대상 지역 읍면동 |
+| `fetch_schools.py` | 학교알리미 API로 `schools.json` 생성 |
+
+## 로컬 실행
+
+`fetch()`로 JSON을 읽으므로 파일을 직접 열면 안 되고 정적 서버가 필요합니다. 저장소 폴더에서 `python3 -m http.server 8765` 실행 또는 VS Code Live Server를 씁니다.
+
+## 데이터 (학교알리미 Open API)
+
+- 엔드포인트: `https://www.schoolinfo.go.kr/openApi.do?apiKey=...&apiType=...&pbanYr=연도&schulKndCode=02&sidoCode=41&sggCode=...`
+- API 키는 환경 변수 `SCHOOLINFO_API_KEY`로만 받습니다. **키를 파일에 쓰거나 커밋하지 마세요.**
+- 사용하는 apiType
+  - `0` 학교기본정보: 이름, 주소, 위도(`LTTUD`)·경도(`LGTUD`), 설립구분 등
+  - `09` 학년별·학급별 학생수: `COL_S_SUM` 학생수(특수학급 포함), `COL_C_SUM` 학급수, `COL_SUM` 학급당 학생수, `TEACH_CNT` 수업 담당 교원수, `TEACH_CAL` 교원 1인당 학생수
+  - `64` 직위별 교원 현황: `COL_S` 전체 교원수(교장·교감·보건·영양·기간제 포함)
+- 시군구 코드
+  - 수원 `41111` `41113` `41115` `41117`
+  - 화성 `41590`(시 전체) + 2026년 신설 일반구 `41591` 만세 `41593` 효행 `41595` 병점 `41597` 동탄
+  - 오산 `41370`, 광주 `41610`
+- 화성은 시 코드와 구 코드에 같은 학교가 겹쳐 나오므로 `SCHUL_CODE`로 중복을 제거합니다.
+
+### schools.json 레코드 필드
+
+`code name city gu fond addr tel url lat lng students classes perClass teachersTotal teachersBase perTeacher`, 그리고 선택 필드 `statYear`(이전 연도 값으로 채운 경우), `note`(통계 없음 사유).
+
+- 화면의 "교원수" = `teachersTotal`(apiType 64), "교원 1인당 학생수" = 공시값 `perTeacher`(수업 담당 교원 기준). 두 기준이 달라 `students/teachersTotal`과 일치하지 않는 것이 정상입니다. 페이지 하단 주석에 설명되어 있습니다.
+
+### 연간 갱신 절차
+
+`fetch_schools.py`만 실행하면 아래 보정이 빠지므로, 갱신할 때 함께 처리합니다.
+
+1. `python3 fetch_schools.py schools.json <올해>`, 이전 연도도 별도 파일로 받기
+2. 올해 통계(`students`)가 없는 학교는 이전 연도 값으로 채우고 `statYear`를 기록
+3. 그래도 없으면 `note`: 분교장은 "분교장 — 본교 통계에 포함", 그 외 "공시 자료 없음 (신설 학교 등)"
+4. 수원·화성 학교 중 `gu`가 빈 경우 주소로 채움(2026년 기준 동탄 지역 5개교 → `동탄구`)
+5. 결과 점검: 시별 학교 수, 통계 누락 수 확인
+
+2026년 공시 기준 현황: 277개교(수원 103, 화성 112, 오산 27, 광주 35), 학생 151,284명. 화성 6개교는 2025년 값, 3개교(분교장 2, 다올초)는 위치만 있음.
+
+## 지도 구조 (index.html)
+
+- Leaflet `preferCanvas: true`. 학교는 `circleMarker`, 반지름은 `sqrt(학생수)/2.6`에 줌 계수 `zk`를 곱함
+- OSM 타일(`tile.openstreetmap.org`)을 먼저 시도하고, 타일이 하나라도 뜨면 `tilesOk=true`로 바꿔 경계를 선만 그리는 오버레이 스타일로 다시 그림. 타일이 연속 실패하면 타일 레이어를 제거하고 채운 벡터 지도를 유지
+- OSM 출처 표기(attribution)는 이용 조건상 필수이므로 지우지 마세요.
+- 다크 모드: `#map.dk`일 때 타일 패널에 invert 필터. 캔버스는 CSS 변수(`light-dark()`)를 해석하지 못하므로 지도 색은 JS의 `PAL`, `CC`, `RAMP`에 직접 정의
+- 상태(켜진 시, 색 구분, 정렬)는 `localStorage['schoolmap']`에 저장
+- 외부에서 온 값은 `esc()`로 이스케이프한 뒤 HTML에 넣습니다.
+
+## 디자인 원칙
+
+- 측량 지도 느낌: 육지 `#fbfbf2`, 바다·헤더 `#bfe3ee`, 잉크 `#13242e`, 경계 갈색 `#a8551b`, 선택 마젠타
+- 시 색: 수원 파랑, 화성 마젠타, 오산 주황, 광주 청록 (라이트·다크 각각 정의)
+- 글꼴: Overpass(Google Fonts)
+- 400px 폭에서도 가로 스크롤이 생기지 않아야 하고, 900px 이하에서는 지도와 사이드 패널이 세로로 쌓입니다.
+
+## 출처·라이선스
+
+- 학교 데이터: 학교알리미 공시정보
+- 바탕 지도: © OpenStreetMap 기여자
+- 경계: vuski/admdongkor 기반 `korea-drilldown-svg-map` (MIT). 경계 원본 TopoJSON은 이 npm 패키지의 `data/boundaries/`에 있으며, 대상 시군구 코드로 필터해 `geo.json`을 만들었습니다(좌표 소수점 4자리).
