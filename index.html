@@ -305,6 +305,7 @@ function leafletEngine(){
   for(const s of S)layers[s.code]=L.circleMarker([s.lat,s.lng],{radius:radius(s.students)}).bindPopup(()=>popup(s),{maxWidth:300}).bindTooltip(s.name,{direction:'top',offset:[0,-4]});
   const b=L.latLngBounds(S.map(s=>[s.lat,s.lng]));map.fitBounds(b,{padding:[16,16]});map.setMaxBounds(b.pad(.6));
   map.on('zoomend',()=>{toggleDongLabels();setZk();eng.drawMarkers();legend()});
+  toggleDongLabels();
   $('map').classList.toggle('dk',dark());
   return eng;
 }
@@ -353,8 +354,6 @@ function cityTable(){
   $('cityTable').innerHTML=`<thead><tr><th class="l" rowspan="2" style="vertical-align:bottom">시·구</th><th class="grp" colspan="4">규모</th><th class="grp" colspan="3">교육 여건 (명)</th></tr>
   <tr><th class="gl">학교</th><th>학생수 · 비중</th><th>학급</th><th>교원</th><th class="gl">학급당 학생</th><th>교원 1인당 학생</th><th>학교당 학생</th></tr></thead>
   <tbody>${body}</tbody><tfoot>${row('','합계',total,'var(--ink)')}</tfoot>`;
-  const big=[...cities].sort((x,y)=>(y.a.perClass||0)-(x.a.perClass||0));
-  $('cityTitle').textContent=`시·구별 합계 — 학급당 학생수는 ${big[0].c}가 ${f1(big[0].a.perClass)}명으로 가장 많아요`;
 }
 
 const COLS=[['rank','#','#'],['name','학교','학교'],['students','학생수','학생'],['classes','학급','학급'],['teachersTotal','교원','교원'],['perClass','학급당 학생','학급당'],['perTeacher','교원 1인당 학생','교원당']];
@@ -392,8 +391,7 @@ async function start(){
     const [d,g]=await Promise.all([load('schools.json'),load('geo.json')]);
     S=d.schools;year=d.year;GEO=g;
   }catch(e){$('lede').textContent='데이터를 불러오지 못했어요. 페이지를 새로 고쳐 주세요.';return}
-  const tS=S.reduce((x,s)=>x+(s.students||0),0),tC=S.reduce((x,s)=>x+(s.classes||0),0),tT=S.reduce((x,s)=>x+(s.teachersTotal||0),0);
-  $('lede').textContent=`${S.length}개 초등학교에 학생 ${fmt(tS)}명, ${fmt(tC)}학급, 교원 ${fmt(tT)}명 (학교알리미 ${year}년 공시). 원을 누르면 학교별 수치가, 위 카드를 누르면 시별로 켜고 끌 수 있어요.`;
+  $('lede').hidden=true;
   const fb=S.filter(s=>s.statYear).length,nn=S.filter(s=>s.note).length;
   $('yearNote').textContent=`기준 연도 ${year}년. ${fb}개교는 ${year}년 통계가 없어 이전 연도 공시값을, ${nn}개교(분교장·신설)는 통계 없이 위치만 표시했어요.`;
   let why='';
