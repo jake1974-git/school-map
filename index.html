@@ -188,12 +188,12 @@ const KAKAO_KEY='27709035ad43b5fba00307e4d76ba801'; // JavaScript 키(공개용,
 // 카카오맵 엔진: 등록된 도메인(GitHub Pages, localhost)에서 사용
 function loadKakao(){
   return new Promise((res,rej)=>{
-    if(!KAKAO_KEY)return rej(new Error('no key'));
-    const t=setTimeout(()=>rej(new Error('timeout')),8000);
+    if(!KAKAO_KEY)return rej(new Error('키 없음'));
+    const t=setTimeout(()=>rej(new Error('응답 시간 초과')),8000);
     const sc=document.createElement('script');
     sc.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_KEY+'&autoload=false';
-    sc.onload=()=>{if(window.kakao&&kakao.maps&&kakao.maps.load)kakao.maps.load(()=>{clearTimeout(t);res()});else{clearTimeout(t);rej(new Error('sdk'))}};
-    sc.onerror=()=>{clearTimeout(t);rej(new Error('blocked'))};
+    sc.onload=()=>{if(window.kakao&&kakao.maps&&kakao.maps.load)kakao.maps.load(()=>{clearTimeout(t);res()});else{clearTimeout(t);rej(new Error('SDK가 비정상 응답'))}};
+    sc.onerror=()=>{clearTimeout(t);rej(new Error('SDK 스크립트 요청 거부(도메인 미등록·카카오맵 사용 설정 OFF·키 오류 또는 차단)'))};
     document.head.appendChild(sc);
   });
 }
@@ -318,8 +318,9 @@ async function start(){
   $('lede').textContent=`${S.length}개 초등학교에 학생 ${fmt(tS)}명, ${fmt(tC)}학급, 교원 ${fmt(tT)}명 (학교알리미 ${year}년 공시). 원을 누르면 학교별 수치가, 위 카드를 누르면 시별로 켜고 끌 수 있어요.`;
   const fb=S.filter(s=>s.statYear).length,nn=S.filter(s=>s.note).length;
   $('yearNote').textContent=`기준 연도 ${year}년. ${fb}개교는 ${year}년 통계가 없어 이전 연도 공시값을, ${nn}개교(분교장·신설)는 통계 없이 위치만 표시했어요.`;
+  let why='';
   try{await loadKakao();E=kakaoEngine();$('mapNote').textContent='바탕 지도: 카카오맵.'}
-  catch(e){E=leafletEngine();$('mapNote').textContent='바탕 지도: © OpenStreetMap 기여자(외부 지도 이미지를 막는 환경에서는 경계선만 그린 지도로 표시).'}
+  catch(e){why=e&&e.message||String(e);console.warn('카카오맵 사용 불가:',e);if(E===null)E=leafletEngine();$('mapNote').textContent=`바탕 지도: © OpenStreetMap 기여자(외부 지도 이미지를 막는 환경에서는 경계선만 그린 지도로 표시). 카카오맵을 쓰지 못한 이유: ${why} — 접속 주소 ${location.origin}.`}
   setZk();
   $('colorBy').value=st.colorBy;$('sortBy').value=st.sortBy;
   $('map').classList.toggle('dk',dark());
