@@ -56,10 +56,13 @@ python3 fetch_schools.py <연도> --out schools.new.json --compare schools.json
 
 ## 지도 구조 (index.html)
 
-- Leaflet `preferCanvas: true`. 학교는 `circleMarker`, 반지름은 `sqrt(학생수)/2.6`에 줌 계수 `zk`를 곱함
-- OSM 타일(`tile.openstreetmap.org`)을 먼저 시도하고, 타일이 하나라도 뜨면 `tilesOk=true`로 바꿔 경계를 선만 그리는 오버레이 스타일로 다시 그림. 타일이 연속 실패하면 타일 레이어를 제거하고 채운 벡터 지도를 유지
+지도는 두 엔진 중 하나로 그립니다. 공통 함수(`match`, `colorOf`, `radius`, `popup`, `legend`, 표)는 엔진과 무관하고, 엔진은 `zk()`, `drawMarkers()`, `focus(s)`, `retheme()`만 제공합니다.
+
+1. **카카오맵** (`kakaoEngine`): `KAKAO_KEY`(JavaScript 키, 공개용)로 SDK를 `autoload=false`로 동적 로드. 카카오 개발자 콘솔의 JavaScript SDK 도메인에 등록된 곳(`https://jake1974-git.github.io`, `http://localhost:8765`)에서만 동작. 학교는 `CustomOverlay`의 `.kdot` div, 경계는 `Polygon`, 팝업은 `CustomOverlay`(`.kpop`). 줌 계수는 `getLevel()` 기준. 카카오 타일은 다크 모드가 없어 바탕은 항상 밝음
+2. **Leaflet** (`leafletEngine`): 카카오 SDK가 실패하거나 8초 안에 안 뜨면 사용(claude.ai 아티팩트는 CSP로 카카오가 막혀 항상 이쪽). OSM 타일을 시도하고, 타일이 하나라도 뜨면 경계를 선만 그리는 오버레이 스타일로 다시 그림. 타일이 연속 실패하면 채운 벡터 지도 유지. 다크 모드는 `#map.dk`에서 타일에 invert 필터
+- 다른 도메인에서 쓰려면 카카오 콘솔에 그 도메인을 추가해야 합니다. 등록 안 된 도메인에서는 카카오 SDK가 실패해 Leaflet으로 넘어가거나 빈 지도가 될 수 있습니다.
 - OSM 출처 표기(attribution)는 이용 조건상 필수이므로 지우지 마세요.
-- 다크 모드: `#map.dk`일 때 타일 패널에 invert 필터. 캔버스는 CSS 변수(`light-dark()`)를 해석하지 못하므로 지도 색은 JS의 `PAL`, `CC`, `RAMP`에 직접 정의
+- 캔버스·SVG는 CSS 변수(`light-dark()`)를 해석하지 못하므로 지도 색은 JS의 `PAL`, `CC`, `RAMP`에 직접 정의
 - 상태(켜진 시, 색 구분, 정렬)는 `localStorage['schoolmap']`에 저장
 - 외부에서 온 값은 `esc()`로 이스케이프한 뒤 HTML에 넣습니다.
 
@@ -73,5 +76,5 @@ python3 fetch_schools.py <연도> --out schools.new.json --compare schools.json
 ## 출처·라이선스
 
 - 학교 데이터: 학교알리미 공시정보
-- 바탕 지도: © OpenStreetMap 기여자
+- 바탕 지도: 카카오맵(등록 도메인), 그 외 © OpenStreetMap 기여자
 - 경계: vuski/admdongkor 기반 `korea-drilldown-svg-map` (MIT). 경계 원본 TopoJSON은 이 npm 패키지의 `data/boundaries/`에 있으며, 대상 시군구 코드로 필터해 `geo.json`을 만들었습니다(좌표 소수점 4자리).

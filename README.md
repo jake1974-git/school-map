@@ -6,7 +6,7 @@
 
 | 파일 | 설명 |
 |---|---|
-| `index.html` | 웹페이지 (HTML/CSS/JavaScript, Leaflet 1.9.4) |
+| `index.html` | 웹페이지 (HTML/CSS/JavaScript). 카카오맵, 안 되면 Leaflet 1.9.4 + OpenStreetMap |
 | `schools.json` | 학교 데이터 (학교알리미 공시정보) |
 | `geo.json` | 시군구·읍면동 경계 (GeoJSON) |
 | `fetch_schools.py` | 학교알리미 Open API에서 `schools.json`을 만드는 스크립트 |
@@ -16,10 +16,10 @@
 `fetch()`로 JSON을 불러오므로 파일을 직접 열지 말고 정적 서버로 여세요.
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8765
 ```
 
-그다음 브라우저에서 http://localhost:8000 을 엽니다. GitHub Pages 등 정적 호스팅에 그대로 올려도 동작합니다.
+그다음 브라우저에서 http://localhost:8765 를 엽니다. GitHub Pages 등 정적 호스팅에 그대로 올려도 동작합니다.
 
 ## 데이터 갱신
 
@@ -39,5 +39,6 @@ python3 fetch_schools.py 2027 --out schools.new.json --compare schools.json
 ## 출처·라이선스
 
 - 학교 데이터: 학교알리미 공시정보 Open API
-- 바탕 지도: © OpenStreetMap 기여자 (타일을 불러올 수 없는 환경에서는 경계선만 그린 벡터 지도로 자동 전환)
+- 바탕 지도: 카카오맵(카카오 개발자 콘솔에 등록한 도메인에서만 동작). 그 외 환경에서는 © OpenStreetMap 기여자 타일, 그것도 안 되면 경계선만 그린 벡터 지도로 자동 전환
+- 카카오맵 JavaScript 키는 `index.html`의 `KAKAO_KEY`에 있습니다. 도메인 제한이 걸린 공개용 키입니다. 로컬 확인은 등록해 둔 `http://localhost:8765`로 여세요.
 - 경계 데이터: [vuski/admdongkor](https://github.com/vuski/admdongkor) 기반 `korea-drilldown-svg-map` (MIT)
