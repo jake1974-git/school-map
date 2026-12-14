@@ -52,16 +52,50 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 
 .empty{padding:14px;color:var(--mute)}
 h2.sec{font-weight:800;font-size:clamp(22px,2.6vw,28px);line-height:1.1;margin:0 0 12px;letter-spacing:-.01em}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-th{font-weight:600;color:var(--mute);font-size:14px;cursor:pointer;user-select:none;border-bottom:2px solid var(--ink)}
-th[aria-sort=ascending]::after{content:" ▲"}
-th[aria-sort=descending]::after{content:" ▼"}
-th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-td:first-child{white-space:normal;font-weight:600}
-tfoot td{font-weight:800;border-top:2px solid var(--ink)}
+.tbox{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.at td.l{width:40%}
+.tbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border:0;background:none;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.tall{max-height:min(72svh,720px);overflow:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;vertical-align:middle}
+thead th{font-weight:600;color:var(--mute);font-size:13.5px;background:var(--panel);border-bottom:1px solid var(--ink)}
+.at thead th{position:sticky;top:0;z-index:2;cursor:pointer;user-select:none}
+.at thead th:hover{color:var(--ink)}
+th[aria-sort=ascending]::after{content:" ▲";font-size:10px}
+th[aria-sort=descending]::after{content:" ▼";font-size:10px}
+th.l,td.l{text-align:left}
+.ct thead tr:first-child th{border-bottom:1px solid var(--line);text-align:center;color:var(--ink);font-size:13px}
+.ct thead tr:first-child th.grp{border-left:1px solid var(--line)}
+.ct .gl{border-left:1px solid var(--line)}
+.ct tr.city td{font-weight:600;background:color-mix(in srgb,var(--c) 7%,var(--panel))}
+.ct tr.city td:first-child{border-left:4px solid var(--c)}
+.ct tr.gu td{color:var(--mute);font-size:14px}
+.ct tr.gu td:first-child{padding-left:30px;border-left:4px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.ct tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+.share{display:grid;grid-template-columns:4.6em 1fr 3.2em;align-items:center;gap:8px;min-width:200px}
+.share i{display:block;height:8px;border-radius:4px;background:color-mix(in srgb,var(--c,var(--ink)) 25%,transparent);overflow:hidden}
+.share i b{display:block;height:100%;background:var(--c,var(--ink));border-radius:4px}
+.share small{color:var(--mute);font-size:12.5px;text-align:right}
+.at td.l{white-space:normal;min-width:11em}
+.at .nm{font-weight:600}
+.at .sub{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;line-height:1;padding:3px 6px;border-radius:4px;margin-left:6px;vertical-align:1px;background:color-mix(in srgb,var(--brown) 15%,transparent);color:var(--brown)}
+.rk{color:var(--mute);font-size:13px;width:3em}
+.bar{display:grid;grid-template-columns:3.6em 120px;align-items:center;gap:8px}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--c);opacity:.75}
+.chip{display:inline-block;min-width:3.4em;padding:3px 7px;border-radius:4px;text-align:center;font-weight:600}
+th .sh{display:none}
+tr.grp td{position:sticky;top:var(--th,38px);z-index:1;background:color-mix(in srgb,var(--c) 12%,var(--panel));font-weight:700;text-align:left;border-top:1px solid var(--line);border-left:4px solid var(--c);white-space:normal}
+tr.grp span{font-weight:400;color:var(--mute);margin-left:10px;font-size:14px}
 tr.click{cursor:pointer}
 tr.click:hover td{background:color-mix(in srgb,var(--sea) 40%,transparent)}
+.tlegend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.tlegend .chip{min-width:0;font-weight:400;font-size:12px}
+.empty-row td{text-align:center;color:var(--mute);padding:24px}
 .two{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 .note{font-size:14px;color:var(--mute);max-width:90ch}
 .note p{margin:6px 0}
@@ -91,7 +125,7 @@ tr.click:hover td{background:color-mix(in srgb,var(--sea) 40%,transparent)}
 .leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
 #status{color:var(--mute)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{max-height:none;min-height:0}.list{max-height:360px}#map{height:62svh;min-height:360px}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}th{font-size:12.5px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}thead th{font-size:12px}.at .rk{display:none}.at td.l{min-width:7.5em;width:auto}.chip{min-width:0;padding:2px 4px}th .sh{display:inline}th .lg{display:none}.share{min-width:150px;grid-template-columns:4.2em 1fr}.share small{display:none}.bar{min-width:0;grid-template-columns:auto}.bar i{display:none}.ct tr.gu td:first-child{padding-left:18px}}
 </style>
 </head>
 <body>
@@ -122,12 +156,17 @@ tr.click:hover td{background:color-mix(in srgb,var(--sea) 40%,transparent)}
 
 <section class="band" style="padding-top:0"><div class="wrap two">
 <div>
-<h2 class="sec" id="cityTitle">시별 합계</h2>
-<div class="scroll"><table id="cityTable"></table></div>
+<h2 class="sec" id="cityTitle">시·구별 합계</h2>
+<div class="tbox"><div class="scroll"><table id="cityTable" class="ct"></table></div></div>
 </div>
 <div>
 <h2 class="sec" id="allTitle">학교별 현황</h2>
-<div class="scroll"><table id="allTable"></table></div>
+<div class="tbox">
+<div class="tbar"><span id="allCount"></span>
+<div class="seg" role="group" aria-label="표 보기 방식"><button type="button" id="gCity" data-g="city">시별로 묶기</button><button type="button" id="gFlat" data-g="flat">전체 순위</button></div></div>
+<div class="scroll tall"><table id="allTable" class="at"></table></div>
+<div class="tlegend" id="tLegend"></div>
+</div>
 </div>
 <div class="note">
 <p><b>출처</b>: 학교알리미 공시정보 Open API(<a href="https://www.schoolinfo.go.kr">schoolinfo.go.kr</a>) — 학교기본정보(위치), 학년별·학급별 학생수, 직위별 교원 현황. <span id="yearNote"></span></p>
@@ -150,9 +189,9 @@ const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dar
 const PAL={light:{land:'#fbfbf2',line:'#d2ceb8',brown:'#a8551b',out:'#e3e8e2',stroke:'#ffffff'},dark:{land:'#132a34',line:'#2c4b58',brown:'#d9965f',out:'#0a1820',stroke:'#0d1c24'}};
 const pal=()=>PAL[dark()?'dark':'light'];
 let S=[],year='',map,layers={},geoLayer,sortKey='students',sortDir=-1;
-const st={on:new Set(CITIES),q:'',colorBy:'city',sortBy:'students'};
-try{const s=JSON.parse(localStorage.getItem('schoolmap')||'{}');if(s.on)st.on=new Set(s.on.filter(c=>CITIES.includes(c)));if(s.colorBy)st.colorBy=s.colorBy;if(s.sortBy)st.sortBy=s.sortBy}catch(e){}
-const save=()=>{try{localStorage.setItem('schoolmap',JSON.stringify({on:[...st.on],colorBy:st.colorBy,sortBy:st.sortBy}))}catch(e){}};
+const st={on:new Set(CITIES),q:'',colorBy:'city',sortBy:'students',group:'city'};
+try{const s=JSON.parse(localStorage.getItem('schoolmap')||'{}');if(s.on)st.on=new Set(s.on.filter(c=>CITIES.includes(c)));if(s.colorBy)st.colorBy=s.colorBy;if(s.sortBy)st.sortBy=s.sortBy;if(s.group==='flat'||s.group==='city')st.group=s.group}catch(e){}
+const save=()=>{try{localStorage.setItem('schoolmap',JSON.stringify({on:[...st.on],colorBy:st.colorBy,sortBy:st.sortBy,group:st.group}))}catch(e){}};
 
 async function load(url){
   const r=await fetch(url);const rd=r.body.getReader();const parts=[];let n=0;
@@ -165,7 +204,7 @@ const tot={};
 let zk=1,E=null;
 const radius=s=>s==null?3:Math.max(2.5,Math.sqrt(s)/2.6*zk);
 const setZk=()=>{zk=E.zk()};
-const breaks={perClass:[16,19,22,25],perTeacher:[10,12,14,16]};
+const breaks={perClass:[16,20,22,24],perTeacher:[12,15,17,19]}; // 2026년 분포의 대략 5분위
 function colorOf(s){
   const th=dark()?'dark':'light';
   if(st.colorBy==='city')return CC[th][s.city];
@@ -291,19 +330,58 @@ function list(){
   $('list').innerHTML=`<h2>${a.length}개교 표시 중</h2>`+(a.length?a.map(s=>`<button data-code="${esc(s.code)}"><span class="n">${esc(s.name)}</span><span class="v">${val(s)}</span><small>${esc(s.city)} ${esc(s.gu)} · ${fmt(s.classes)}학급 · 교원 ${fmt(s.teachersTotal)}명</small></button>`).join(''):`<div class="empty">조건에 맞는 학교가 없어요. 검색어를 바꾸거나 위의 시 버튼을 켜 보세요.</div>`);
 }
 
+const sumOf=(a,k)=>a.reduce((x,s)=>x+(s[k]||0),0);
+const agg=a=>{const withStat=a.filter(s=>s.students);const stu=sumOf(a,'students'),cl=sumOf(a,'classes'),tb=sumOf(a,'teachersBase');
+  return {n:a.length,stu,cl,tt:sumOf(a,'teachersTotal'),perClass:cl?stu/cl:null,perTeacher:tb?stu/tb:null,perSchool:withStat.length?stu/withStat.length:null}};
+const rampIdx=(k,v)=>{const b=breaks[k];let i=0;while(i<b.length&&v>=b[i])i++;return i};
+function chip(k,v){if(v==null)return '–';const th=dark()?'dark':'light',i=rampIdx(k,v),bg=RAMP[th][i];const fg=th==='light'?(i>=3?'#fff':'#13242e'):(i>=3?'#13242e':'#fff');return `<span class="chip" style="background:${bg};color:${fg}">${f1(v)}</span>`}
+
 function cityTable(){
-  const row=(name,a)=>{const sum=k=>a.reduce((x,s)=>x+(s[k]||0),0);const st_=sum('students'),cl=sum('classes'),tb=a.filter(s=>s.teachersBase).reduce((x,s)=>x+s.teachersBase,0);
-    return `<tr><td>${name}</td><td>${a.length}</td><td>${fmt(st_)}</td><td>${fmt(cl)}</td><td>${fmt(sum('teachersTotal'))}</td><td>${f1(st_/cl)}</td><td>${f1(st_/tb)}</td><td>${fmt(st_/a.filter(s=>s.students).length)}</td></tr>`};
-  $('cityTable').innerHTML=`<thead><tr><th>시</th><th>학교</th><th>학생수</th><th>학급수</th><th>교원수</th><th>학급당</th><th>교원 1인당</th><th>학교당 평균</th></tr></thead><tbody>${CITIES.map(c=>row(c,S.filter(s=>s.city===c))).join('')}</tbody><tfoot>${row('합계',S)}</tfoot>`;
-  const big=CITIES.map(c=>{const a=S.filter(s=>s.city===c&&s.students);return [c,a.reduce((x,s)=>x+s.students,0)/a.reduce((x,s)=>x+s.classes,0)]}).sort((a,b)=>b[1]-a[1]);
-  $('cityTitle').textContent=`시별 합계 — 학급당 학생수는 ${big[0][0]}가 ${f1(big[0][1])}명으로 가장 많아요`;
+  const th=dark()?'dark':'light',total=agg(S);
+  const cities=CITIES.map(c=>({c,a:agg(S.filter(s=>s.city===c))}));
+  const row=(cls,label,g,color)=>{const pct=total.stu?g.stu/total.stu*100:0;
+    return `<tr class="${cls}" style="--c:${color}"><td class="l">${label}</td><td class="gl">${g.n}</td>
+    <td><div class="share"><span>${fmt(g.stu)}</span><i><b style="width:${pct.toFixed(1)}%"></b></i><small>${pct.toFixed(1)}%</small></div></td>
+    <td>${fmt(g.cl)}</td><td>${fmt(g.tt)}</td>
+    <td class="gl">${f1(g.perClass)}</td><td>${f1(g.perTeacher)}</td><td>${fmt(g.perSchool)}</td></tr>`};
+  let body='';
+  for(const {c,a} of cities){
+    body+=row('city',c,a,CC[th][c]);
+    const gus=[...new Set(S.filter(s=>s.city===c&&s.gu).map(s=>s.gu))].sort((x,y)=>x.localeCompare(y,'ko'));
+    for(const gu of gus)body+=row('gu',gu,agg(S.filter(s=>s.city===c&&s.gu===gu)),CC[th][c]);
+  }
+  $('cityTable').innerHTML=`<thead><tr><th class="l" rowspan="2" style="vertical-align:bottom">시·구</th><th class="grp" colspan="4">규모</th><th class="grp" colspan="3">교육 여건 (명)</th></tr>
+  <tr><th class="gl">학교</th><th>학생수 · 비중</th><th>학급</th><th>교원</th><th class="gl">학급당 학생</th><th>교원 1인당 학생</th><th>학교당 학생</th></tr></thead>
+  <tbody>${body}</tbody><tfoot>${row('','합계',total,'var(--ink)')}</tfoot>`;
+  const big=[...cities].sort((x,y)=>(y.a.perClass||0)-(x.a.perClass||0));
+  $('cityTitle').textContent=`시·구별 합계 — 학급당 학생수는 ${big[0].c}가 ${f1(big[0].a.perClass)}명으로 가장 많아요`;
 }
 
-const COLS=[['name','학교'],['city','시·구'],['students','학생수'],['classes','학급수'],['teachersTotal','교원수'],['perClass','학급당'],['perTeacher','교원 1인당']];
+const COLS=[['rank','#','#'],['name','학교','학교'],['students','학생수','학생'],['classes','학급','학급'],['teachersTotal','교원','교원'],['perClass','학급당 학생','학급당'],['perTeacher','교원 1인당 학생','교원당']];
 function allTable(){
-  const a=S.filter(match).sort((x,y)=>{const k=sortKey;if(k==='name'||k==='city')return sortDir*String(x[k]+x.gu+x.name).localeCompare(String(y[k]+y.gu+y.name),'ko');return sortDir*((x[k]??-1)-(y[k]??-1))});
-  $('allTable').innerHTML=`<thead><tr>${COLS.map(([k,l])=>`<th tabindex="0" data-k="${k}" aria-sort="${k===sortKey?(sortDir>0?'ascending':'descending'):'none'}">${l}</th>`).join('')}</tr></thead><tbody>${a.map(s=>`<tr class="click" data-code="${esc(s.code)}"><td>${esc(s.name)}</td><td>${esc(s.city.replace('시',''))} ${esc(s.gu)}</td><td>${fmt(s.students)}</td><td>${fmt(s.classes)}</td><td>${fmt(s.teachersTotal)}</td><td>${f1(s.perClass)}</td><td>${f1(s.perTeacher)}</td></tr>`).join('')}</tbody>`;
-  $('allTitle').textContent=`학교별 현황 · ${a.length}개교`+(st.q?` ('${st.q}' 검색)`:'');
+  const th=dark()?'dark':'light';
+  const k=sortKey==='rank'?'students':sortKey,dir=sortKey==='rank'?-1:sortDir;
+  const cmp=(x,y)=>k==='name'?dir*x.name.localeCompare(y.name,'ko'):dir*((x[k]??-1)-(y[k]??-1))||x.name.localeCompare(y.name,'ko');
+  const a=S.filter(match).sort(cmp);
+  const maxStu=Math.max(1,...S.map(s=>s.students||0));
+  const tr=(s,i)=>{const tag=s.note?`<span class="tag">${esc(s.note.startsWith('분교장')?'분교장':'미공시')}</span>`:s.statYear?`<span class="tag">${esc(s.statYear)} 공시값</span>`:'';
+    return `<tr class="click" data-code="${esc(s.code)}" style="--c:${CC[th][s.city]}"><td class="rk">${i+1}</td>
+    <td class="l"><span class="nm">${esc(s.name)}</span>${tag}<span class="sub">${st.group==='flat'?esc(s.city)+' ':''}${esc(s.gu)}${s.gu?' · ':''}${esc(s.fond)}</span></td>
+    <td><div class="bar"><span>${fmt(s.students)}</span><i style="width:${((s.students||0)/maxStu*100).toFixed(1)}%"></i></div></td>
+    <td>${fmt(s.classes)}</td><td>${fmt(s.teachersTotal)}</td><td>${chip('perClass',s.perClass)}</td><td>${chip('perTeacher',s.perTeacher)}</td></tr>`};
+  let body='';
+  if(!a.length)body=`<tr class="empty-row"><td colspan="7">조건에 맞는 학교가 없어요. 검색어를 바꾸거나 위쪽 시 카드를 켜 보세요.</td></tr>`;
+  else if(st.group==='city'){for(const c of CITIES){const g=a.filter(s=>s.city===c);if(!g.length)continue;const t=agg(g);
+    body+=`<tr class="grp" style="--c:${CC[th][c]}"><td colspan="7">${c}<span>${g.length}개교 · 학생 ${fmt(t.stu)}명 · ${fmt(t.cl)}학급 · 교원 ${fmt(t.tt)}명</span></td></tr>`+g.map(tr).join('')}}
+  else body=a.map(tr).join('');
+  $('allTable').innerHTML=`<thead><tr>${COLS.map(([key,l,sh])=>`<th tabindex="0" data-k="${key}" class="${key==='name'?'l':''}${key==='rank'?' rk':''}" aria-sort="${key===sortKey?(sortKey==='rank'||sortDir<0?'descending':'ascending'):'none'}" aria-label="${l}"><span class="lg">${l}</span><span class="sh">${sh}</span></th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
+  $('allTable').style.setProperty('--th',$('allTable').tHead.offsetHeight+'px');
+  $('allTitle').textContent='학교별 현황';
+  $('allCount').textContent=`${a.length}개교`+(st.q?` · '${st.q}' 검색 결과`:'')+(st.on.size<CITIES.length?` · ${[...st.on].join(', ')}만`:'')+' · 열 제목을 누르면 정렬, 행을 누르면 지도에서 보기';
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',String(b.dataset.g===st.group));
+  const lab=(b)=>['~'+b[0],...b.slice(0,-1).map((x,i)=>x+'–'+b[i+1]),b.at(-1)+'~'];
+  const lg=(key,name)=>`<span>${name}</span>`+lab(breaks[key]).map((l,i)=>{const bg=RAMP[th][i],fg=th==='light'?(i>=3?'#fff':'#13242e'):(i>=3?'#13242e':'#fff');return `<span class="chip" style="background:${bg};color:${fg}">${l}</span>`}).join('');
+  $('tLegend').innerHTML=lg('perClass','학급당 학생')+'<span style="width:12px"></span>'+lg('perTeacher','교원 1인당 학생');
 }
 
 function render(){E.drawMarkers();legend();figs();list();allTable();save()}
@@ -332,9 +410,11 @@ let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{s
 $('colorBy').addEventListener('change',e=>{st.colorBy=e.target.value;render()});
 $('sortBy').addEventListener('change',e=>{st.sortBy=e.target.value;list();save()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(b)focusSchool(b.dataset.code)});
-$('allTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;sortDir=k===sortKey?-sortDir:(k==='name'||k==='city'?1:-1);sortKey=k;allTable();return}const tr=e.target.closest('tr[data-code]');if(tr)focusSchool(tr.dataset.code)});
+$('allTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;sortDir=k===sortKey?-sortDir:(k==='name'?1:-1);sortKey=k;allTable();return}const tr=e.target.closest('tr[data-code]');if(tr)focusSchool(tr.dataset.code)});
+const thObs=new ResizeObserver(()=>{const t=$('allTable');if(t.tHead)t.style.setProperty('--th',t.tHead.offsetHeight+'px')});thObs.observe($('allTable'));
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;st.group=b.dataset.g;allTable();save()});
 $('allTable').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('th')){e.preventDefault();e.target.click()}});
-const retheme=()=>{if(!E)return;E.retheme();render()};
+const retheme=()=>{if(!E)return;E.retheme();render();cityTable()};
 const themeObs=new MutationObserver(retheme);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
 start();
