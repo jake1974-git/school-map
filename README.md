@@ -23,17 +23,18 @@ python3 -m http.server 8000
 
 ## 데이터 갱신
 
-학교알리미(https://www.schoolinfo.go.kr) Open API 인증키가 필요합니다.
+학교알리미(https://www.schoolinfo.go.kr) Open API 인증키가 필요합니다. 키는 환경 변수로만 설정하고 파일에 적지 마세요.
 
 ```bash
 export SCHOOLINFO_API_KEY=발급받은키
-python3 fetch_schools.py schools.json 2026
+python3 fetch_schools.py 2027 --out schools.new.json --compare schools.json
 ```
 
+- 이전 연도 값 보정, 분교장·신설 학교 표시, 구 이름 채우기, 결과 점검까지 스크립트가 처리합니다.
+- 그 연도 통계가 아직 공시 전이면 아무것도 저장하지 않습니다. 점검에서 문제가 나오면 저장하지 않으니 내용을 확인한 뒤 `--force`로 저장하세요.
+- 결과를 확인한 뒤 `schools.new.json`을 `schools.json`으로 바꿔 커밋하면 됩니다.
+- Claude Code에서는 `/update-school-data 2027`로 이 과정을 한 번에 진행할 수 있습니다.
 - 사용 API: 학교기본정보(`apiType=0`, 위치), 학년별·학급별 학생수(`09`), 직위별 교원 현황(`64`)
-- 대상 시군구 코드: 수원(41111·41113·41115·41117), 화성(41590·41591·41593·41595·41597), 오산(41370), 광주(41610)
-
-참고: 현재 `schools.json`은 2026년 공시 기준입니다. 2026년 통계가 없는 화성시 6개교는 2025년 공시값으로 채웠고(`statYear` 필드), 분교장 2곳과 신설 1곳은 위치만 있습니다(`note` 필드). 이 보정은 스크립트 실행 후 별도로 적용한 것이라, 스크립트만 다시 실행하면 해당 학교는 통계가 비어 있게 됩니다.
 
 ## 출처·라이선스
 
