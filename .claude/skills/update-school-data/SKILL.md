@@ -12,7 +12,7 @@ argument-hint: "[공시 연도, 예: 2027]"
 
 ## 1. 준비
 
-1. 저장소 루트에서 작업한다. `git pull`로 최신 상태를 받는다. 커밋되지 않은 변경이 있으면 먼저 사용자에게 알린다.
+1. 저장소 루트에서 `develop` 브랜치로 작업한다(`git switch develop && git pull`). 커밋되지 않은 변경이 있으면 먼저 사용자에게 알린다.
 2. 환경 변수 `SCHOOLINFO_API_KEY`가 있는지 값을 출력하지 않고 확인한다(`[ -n "$SCHOOLINFO_API_KEY" ]`).
    - 없으면 멈추고 안내한다. 내 컴퓨터라면 터미널에서 `export SCHOOLINFO_API_KEY=키`(Windows PowerShell은 `$env:SCHOOLINFO_API_KEY="키"`) 후 다시 실행, 클라우드 세션이라면 환경 설정의 환경 변수에 등록 후 새 세션. 키를 채팅에 붙여넣지 말라고 안내한다.
 
@@ -49,8 +49,9 @@ python3 fetch_schools.py <연도> --out schools.new.json --compare schools.json
 1. 사용자가 결과를 확인하면 `schools.new.json`을 `schools.json`으로 바꾼다.
 2. `CLAUDE.md`의 "공시 기준 현황" 문단(연도, 학교 수, 학생수, 보정 학교 수)을 새 값으로 고친다.
 3. 페이지가 뜨는지 확인한다: `python3 -m http.server 8765`로 띄우고 브라우저(또는 사용 가능한 브라우저 도구)에서 `http://localhost:8765`를 열어 상단 문구의 연도·학교 수와 지도 표시를 확인한다. 확인 후 서버를 끈다.
-4. 커밋하고 `main`에 푸시한다. 메시지 예: `Update school data to 2027 공시`.
-   - 푸시 후 1~2분 뒤 GitHub Pages(https://jake1974-git.github.io/school-map/)에 반영된다고 알린다.
+4. `develop`에 커밋하고 푸시한다. 메시지 예: `Update school data to 2027 공시`.
+5. 사이트에 반영하려면 `main`에 합쳐야 한다. 사용자에게 합칠지 묻고, 동의하면 `git switch main && git pull && git merge --ff-only develop && git push` 후 `develop`으로 돌아온다.
+   - 합친 뒤 1~2분 뒤 GitHub Pages(https://jake1974-git.github.io/school-map/)에 반영된다고 알린다.
    - claude.ai에 발행된 아티팩트 페이지는 자동으로 바뀌지 않는다. 필요하면 별도로 다시 발행해야 한다고 알린다.
 
 ## 참고

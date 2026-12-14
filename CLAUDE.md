@@ -9,6 +9,12 @@
 - 배포: GitHub Pages (`main` 브랜치 루트) → https://jake1974-git.github.io/school-map/
 - 같은 페이지가 claude.ai 아티팩트로도 발행되어 있습니다. 그곳에서는 외부 이미지가 막혀 OSM 타일이 뜨지 않고 벡터 지도로 표시됩니다.
 
+## 브랜치 규칙
+
+- 작업은 `develop` 브랜치에서 하고 `origin/develop`에 푸시합니다.
+- `main`은 GitHub Pages 배포용입니다. `develop`을 `main`에 합치는 것은 사용자에게 확인을 받은 뒤에만 합니다(`git switch main && git merge --ff-only develop && git push`). 합친 뒤 1~2분 지나면 사이트에 반영됩니다.
+- 작업을 시작할 때 `git switch develop && git pull`로 최신 상태인지 확인합니다.
+
 ## 파일
 
 | 파일 | 역할 |
